@@ -1,0 +1,6 @@
+Challenge your friends in a futuristic robot battle!
+
+
+Robot VS Robot is a PvP game that put two players to fight until one of the robots has ceased working. 
+
+Face to face, the players will fight in different places and interact in different manners. Try to avoid your enemy's shooting and go after the power-ups to overcome them.
