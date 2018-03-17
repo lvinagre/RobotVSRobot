@@ -15,10 +15,21 @@ public class CustomNetworkManager : NetworkManager {
 	{
 		bool hasStarted = GameObject.Find ("BattleController").GetComponent<BattleController> ().battleStarted;
 		bool hasEnded = GameObject.Find ("BattleController").GetComponent<BattleController> ().battleEnded;
+		bool won = GameObject.Find ("BattleController").GetComponent<BattleController> ().won;
 		base.OnServerDisconnect (conn);
 		StopHost ();
 		if (hasStarted && !hasEnded)
 			SceneManager.LoadScene ("BattleDropped");
+
+
+		// Handle server on EndBattle
+		if (hasStarted && hasEnded) {
+			if (won) {
+				SceneManager.LoadScene ("BattleWon");
+			} else {
+				SceneManager.LoadScene ("BattleLose");
+			}
+		}
 	}
 
 	// Show error if clients fail to connect

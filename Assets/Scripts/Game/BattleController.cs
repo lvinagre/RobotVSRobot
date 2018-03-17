@@ -16,6 +16,9 @@ public class BattleController : NetworkBehaviour {
 	[SyncVar]
 	public bool battleEnded = false;
 
+	// Flag for won/lost
+	public bool won;
+
 	// Reference to Network Manager
 	CustomNetworkManager networkManager;
 
@@ -36,21 +39,24 @@ public class BattleController : NetworkBehaviour {
 
 		// Client loop
 		// Disable waiting canvas when battle starts
+		// and start sound/player controllers
 		if (isClient) {
 			if (battleStarted && waitingCanvas.activeSelf) {
 				waitingCanvas.SetActive (false);
+				GameObject.Find ("Aim").GetComponent<AimController> ().SetPlayer ();
 				GameObject.Find ("Jukebox").GetComponent<AudioSource> ().Play ();
 				networkManager.client.connection.playerControllers [0].gameObject.GetComponent<PlayerManager> ().enabled = true;
 			}
 
-			if (battleStarted && battleEnded && networkManager.IsClientConnected()) {
+			if (battleStarted && battleEnded) {
 				GameObject localPlayer = networkManager.client.connection.playerControllers [0].gameObject;
 				localPlayer.GetComponent<PlayerManager> ().enabled = false;
 				if (localPlayer.GetComponent<CharController> ().HP > 0f) {
-					StartCoroutine(EndBattle(true));
+					won = true;
 				} else {
-					StartCoroutine(EndBattle(false));
+					won = false;
 				}
+				StartCoroutine(EndBattle(won));
 			}
 		}
 	}
@@ -59,14 +65,12 @@ public class BattleController : NetworkBehaviour {
 	// and directs players to
 	// results scenes
 	IEnumerator EndBattle(bool won) {
+		// wait soldier death's animation
 		yield return new WaitForSeconds (1.5f);
 		if (isServer) {
-			networkManager.StopHost ();
-			if (won) {
-				SceneManager.LoadScene ("BattleWon");
-			} else {
-				SceneManager.LoadScene ("BattleLose");
-			}
+			// wait players to be disconnected
+			// server won/lost is handled
+			// in the CustomNetworkManager script
 		} else {
 			networkManager.StopClient ();
 			if (won) {

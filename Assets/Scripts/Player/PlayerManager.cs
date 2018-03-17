@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Networking;
+using UnityEngine.UI;
 using UnityStandardAssets.CrossPlatformInput;
 
 public class PlayerManager : NetworkBehaviour {
@@ -10,7 +11,8 @@ public class PlayerManager : NetworkBehaviour {
 	const float left = 180f, right = 0f;
 
 	// Controling inputs
-	[SerializeField] string controlAxis, jumpAxis, fireInput;
+	[SerializeField] string controlAxis, jumpAxis;
+	public bool fireInput;
 
 	// Store input movement
 	Vector2 tempMove;
@@ -34,7 +36,7 @@ public class PlayerManager : NetworkBehaviour {
 	void Reset() {
 		controlAxis = "Horizontal";
 		jumpAxis = "Vertical";
-		fireInput = "Fire2";
+		fireInput = false;
 		playerController = GetComponent<PlayerController> ();
 		gunController = GetComponent<GunController> ();
 		playerAnimationController = GetComponent<PlayerAnimationController> ();
@@ -42,7 +44,7 @@ public class PlayerManager : NetworkBehaviour {
 		isFiring = false;
 		firingTimer = gunController.shootingInterval;
 	}
-		
+
 	void Update () {
 		if (!isLocalPlayer)
 			return;
@@ -53,7 +55,7 @@ public class PlayerManager : NetworkBehaviour {
 		tempMove = new Vector2 (Mathf.Abs (xValue), yValue);
 
 		// Check for Fire
-		if (Input.GetButton (fireInput)) {
+		if (fireInput) {
 			if (firingTimer >= gunController.shootingInterval) {
 				isFiring = true;
 				playerAnimationController.Fire (isFiring);
@@ -101,7 +103,4 @@ public class PlayerManager : NetworkBehaviour {
 			GameObject.Find ("HPBar").GetComponent<HealthBarController> ().SetPlayerHpBar (GetComponent<CharController> ());
 		Camera.main.gameObject.GetComponent<CameraController> ().player = gameObject.transform;
 	}
-
-
-	
 }
