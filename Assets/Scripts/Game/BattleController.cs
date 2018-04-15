@@ -43,7 +43,6 @@ public class BattleController : NetworkBehaviour {
 		if (isClient) {
 			if (battleStarted && waitingCanvas.activeSelf) {
 				waitingCanvas.SetActive (false);
-				GameObject.Find ("Aim").GetComponent<AimController> ().SetPlayer ();
 				GameObject.Find ("Jukebox").GetComponent<AudioSource> ().Play ();
 				networkManager.client.connection.playerControllers [0].gameObject.GetComponent<PlayerManager> ().enabled = true;
 			}

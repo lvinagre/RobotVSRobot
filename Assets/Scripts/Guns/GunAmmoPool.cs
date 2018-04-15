@@ -30,6 +30,11 @@ public class GunAmmoPool : NetworkBehaviour {
 		if (!isLocalPlayer)
 			return;
 		
+		StartAmmoPool ();
+	}
+
+	// Create ammo pool and fill it
+	public void StartAmmoPool() {
 		gunAmmoPool = new List<GameObject> ();
 		CmdFillAmmoPool ();
 	}

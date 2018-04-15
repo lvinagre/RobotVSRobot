@@ -17,6 +17,10 @@ public class CharController : NetworkBehaviour {
 	[SyncVar]
 	bool isDead = false;
 
+	// Replacement flag
+	[SyncVar]
+	public bool isReplacement = false;
+
 	// Char walking speed
 	public float walkingSpeed = 0.0f, jumpForce = 0.0f;
 
@@ -24,20 +28,38 @@ public class CharController : NetworkBehaviour {
 	[SerializeField] AudioClip charDeathSound;
 
 	void Update() {
+		// Destroy replacement robot if health reach 0
+		if (isServer) {
+			if (HP <= 0 && isReplacement)
+				Destroy (gameObject);
+		}
+
 		if (!isLocalPlayer)
 			return;
 
 		// End the game as a player's health reach 0
-		if (HP <= 0 && !isDead)
+		if (HP <= 0 && !isDead && !isReplacement)
 			CmdOnKill ();
 	}
 
 	void OnCollisionEnter2D (Collision2D collision) {
-		// Check if robot is hitting a soldier
-		// which shoud die on contact
-		if (tag == "Robot") {
-			if (collision.collider.tag == "Soldier")
-				collision.collider.GetComponent<CharController> ().HP = 0;
+		if (isServer) {
+			// Check if robot is hitting a soldier
+			// which shoud die on contact
+			if (tag == "Robot") {
+				if (collision.collider.tag == "Soldier") {
+					// Check if it's the enemy robot
+					if (connectionToClient != null) {
+						collision.collider.GetComponent<CharController> ().HP = 0;
+					} else {
+						isReplacement = false;
+						NetworkServer.ReplacePlayerForConnection (collision.gameObject.GetComponent<NetworkIdentity> ().connectionToClient, gameObject, collision.gameObject.GetComponent<NetworkIdentity> ().playerControllerId);
+						Destroy (collision.gameObject);
+						gameObject.GetComponent<GunAmmoPool> ().StartAmmoPool ();
+						RpcEnableChar (gameObject);
+					}
+				}
+			}
 		}
 	}
 
@@ -45,16 +67,13 @@ public class CharController : NetworkBehaviour {
 	[Command]
 	public void CmdOnKill(){
 		isDead = true;
+
 		// Check if
-		// a soldier should be spawned (robot's death)
+		// a soldier should be spawned with a random replacement (robot's death)
 		// or the game shall end (soldier's death)
 		if (tag == "Robot") {
-			GameObject go = Instantiate (soldier);
-			go.transform.position = transform.position;
-			go.transform.rotation = transform.rotation;
-			Destroy (gameObject);
-			NetworkServer.Spawn (go);
-			NetworkServer.ReplacePlayerForConnection(GetComponent<NetworkIdentity>().connectionToClient, go, GetComponent<NetworkIdentity>().playerControllerId);
+			SpawnSoldier4Robot (gameObject);
+			GameObject.Find ("RobotSpawner").GetComponent<RobotSpawner> ().SpawnRandomRobot ();
 		} else if (tag == "Soldier") {
 			RpcDeathSound ();
 			GetComponent<PlayerManager> ().PlayerDeath ();
@@ -71,5 +90,19 @@ public class CharController : NetworkBehaviour {
 	[ClientRpc]
 	void RpcDeathSound() {
 		GetComponent<AudioSource> ().PlayOneShot (charDeathSound);
+	}
+
+	[ClientRpc]
+	void RpcEnableChar(GameObject character) {
+		character.GetComponent<PlayerManager> ().enabled = true;
+	}
+
+	void SpawnSoldier4Robot(GameObject robot) {
+		GameObject go = Instantiate (soldier);
+		go.transform.position = robot.transform.position;
+		go.transform.rotation = robot.transform.rotation;
+		Destroy (robot);
+		NetworkServer.Spawn (go);
+		NetworkServer.ReplacePlayerForConnection(robot.GetComponent<NetworkIdentity>().connectionToClient, go, robot.GetComponent<NetworkIdentity>().playerControllerId);
 	}
 }

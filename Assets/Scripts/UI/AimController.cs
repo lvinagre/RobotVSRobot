@@ -10,9 +10,15 @@ public class AimController : MonoBehaviour, IPointerDownHandler, IPointerUpHandl
 	public PlayerManager localPlayerManager;
 
 	public void SetPlayer () {
-		foreach (GameObject go in GameObject.FindGameObjectsWithTag("Robot")) {
-			if (go.GetComponent<NetworkIdentity> ().isLocalPlayer) {
-				localPlayerManager = go.GetComponent<PlayerManager> ();
+		GetRobotPlayer ();
+	}
+
+	void Update(){
+		if (localPlayerManager == null) {
+			GetRobotPlayer ();
+
+			if (localPlayerManager == null) {
+				GetSoldierPlayer ();
 			}
 		}
 	}
@@ -25,5 +31,21 @@ public class AimController : MonoBehaviour, IPointerDownHandler, IPointerUpHandl
 	public void OnPointerUp(PointerEventData eventData)
 	{
 		localPlayerManager.fireInput = false;
+	}
+
+	void GetRobotPlayer() {
+		foreach (GameObject go in GameObject.FindGameObjectsWithTag("Robot")) {
+			if (go.GetComponent<NetworkIdentity> ().isLocalPlayer) {
+				localPlayerManager = go.GetComponent<PlayerManager> ();
+			}
+		}
+	}
+
+	void GetSoldierPlayer() {
+		foreach (GameObject go in GameObject.FindGameObjectsWithTag("Soldier")) {
+			if (go.GetComponent<NetworkIdentity> ().isLocalPlayer) {
+				localPlayerManager = go.GetComponent<PlayerManager> ();
+			}
+		}
 	}
 }
